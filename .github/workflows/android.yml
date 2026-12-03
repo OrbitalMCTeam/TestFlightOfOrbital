@@ -54,6 +54,22 @@ jobs:
       - name: Create out directory
         run: mkdir -p out
 
+      - name: Ensure persistent keystore exists
+        run: |
+          if [ ! -f app_mojo/copper_release.jks ]; then
+            keytool -genkeypair -v -keystore app_mojo/copper_release.jks \
+              -alias key0 -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass android -keypass android \
+              -dname "CN=Copper,O=CopperLauncher,C=US"
+            if [ "${{ github.event_name }}" != "pull_request" ] && [ "${{ github.ref_type }}" = "branch" ]; then
+              git config user.name "github-actions[bot]"
+              git config user.email "github-actions[bot]@users.noreply.github.com"
+              git add app_mojo/copper_release.jks
+              git commit -m "Add persistent signing keystore [skip ci]"
+              git push || true
+            fi
+          fi
+
       - name: Build Publishing .aab
         if: github.ref == 'refs/heads/v3_openjdk' || startsWith(github.ref, 'refs/tags/v')
         run: |
@@ -74,7 +90,7 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           gradle :app_mojo:assembleFullPubRelease
-          mv app_mojo/build/outputs/apk/full/pubRelease/app_mojo-full-pubRelease*.apk out/Copper-release.apk
+          mv app_mojo/build/outputs/apk/full/pubRelease/app_mojo-full-pubRelease.apk out/Copper-release.apk
 
       - name: Gen md5sums
         run: |
