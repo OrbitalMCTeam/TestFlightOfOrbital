@@ -32,10 +32,10 @@ def getVersionName = {
 
 def getCFApiKey = {
     String key = System.getenv("CURSEFORGE_API_KEY")
-    if(key != null) return key
+    if(key != null && !key.trim().isEmpty()) return key
     File curseforgeKeyFile = new File("./curseforge_key.txt")
     if(curseforgeKeyFile.canRead() && curseforgeKeyFile.isFile()) {
-        return curseforgeKeyFile.text
+        return curseforgeKeyFile.text.trim()
     }
     logger.warn('BUILD: You have no CurseForge key, the curseforge api will get disabled !')
     return "DUMMY"
@@ -60,7 +60,7 @@ android {
     defaultConfig {
         applicationId "com.maxjubayeryt.copper"
         minSdkVersion 23
-        targetSdkVersion 36
+        targetSdkVersion 34
         versionCode getDateSeconds()
         versionName getVersionName()
         multiDexEnabled false //important
@@ -74,6 +74,8 @@ android {
             storePassword "android"
             keyAlias "key0"
             keyPassword "android"
+            enableV1Signing true
+            enableV2Signing true
         }
     }
 
@@ -114,9 +116,7 @@ android {
             // Don't set to true or java.awt will be a.a or something similar.
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            if (file("copper_release.jks").exists()) {
-                signingConfig signingConfigs.release
-            }
+            signingConfig file("copper_release.jks").exists() ? signingConfigs.release : signingConfigs.debug
             // defaultConfig already set
             // multiDexEnabled = true
             // debuggable = true
